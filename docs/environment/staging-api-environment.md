@@ -19,10 +19,15 @@ Mismo server
 ├── finanzas-api                # prod, puerto 3030
 └── finanzas-api-test           # staging/test, puerto 3032
 
-Caddy
-├── https://178-156-224-127.sslip.io           -> localhost:3030
-└── https://api-test.178-156-224-127.sslip.io  -> localhost:3032
+Caddy (reverse proxy con TLS automatico)
+├── <prod-api-host>          -> localhost:3030
+└── <staging-api-host>       -> localhost:3032
 ```
+
+> Los hostnames reales, rutas del server y credenciales no se versionan en este
+> repo (es publico). En esta doc se usan placeholders: `<staging-api-host>`,
+> `<prod-api-host>` y `<server-app-dir>`. Los valores reales viven en las
+> variables/secrets de GitHub Actions y en el `.env` local de cada persona.
 
 ## Frontend staging
 
@@ -35,7 +40,7 @@ https://personal-finance-frontend-staging.vercel.app
 La variable clave del proyecto Vercel staging debe apuntar a la API test:
 
 ```env
-NEXT_PUBLIC_API_URL=https://api-test.178-156-224-127.sslip.io/api
+NEXT_PUBLIC_API_URL=https://<staging-api-host>/api
 ```
 
 Para que el navegador permita llamadas desde ese frontend, la API test debe
@@ -70,7 +75,7 @@ DB_SSL=false
 JWT_SECRET=<test-only-secret>
 
 CORS_ORIGIN=https://personal-finance-frontend-pied.vercel.app
-APP_URL=https://api-test.178-156-224-127.sslip.io
+APP_URL=https://<staging-api-host>
 
 SCHEDULER_ENABLED=false
 MCP_ENABLED=false
@@ -112,8 +117,8 @@ docker exec finanzas-db createdb -U finanzas_user -O finanzas_user finanzas_pers
 Inicializar schema y migraciones:
 
 ```bash
-cd /opt/finanzas
-docker exec -i finanzas-db psql -U finanzas_user -d finanzas_personal_test < /opt/finanzas/api/init.sql
+cd <server-app-dir>
+docker exec -i finanzas-db psql -U finanzas_user -d finanzas_personal_test < <server-app-dir>/api/init.sql
 docker compose exec api sh -lc 'DB_NAME=finanzas_personal_test NODE_ENV=production SCHEDULER_ENABLED=false MCP_ENABLED=false npm run db:migrate'
 ```
 
@@ -144,31 +149,21 @@ El `docker-compose.yml` del server incluye:
 Levantarlo:
 
 ```bash
-cd /opt/finanzas
+cd <server-app-dir>
 docker compose up -d --build api-test
 ```
 
 ## Caddy
 
-Config actual:
+Hay dos sitios en el Caddyfile del server, cada uno con un `reverse_proxy` a
+`localhost`:
 
-```caddy
-178-156-224-127.sslip.io {
-	reverse_proxy localhost:3030
-}
+- `<prod-api-host>` -> puerto `3030` (API prod)
+- `<staging-api-host>` -> puerto `3032` (API staging/test)
 
-api-test.178-156-224-127.sslip.io {
-	reverse_proxy localhost:3032
-}
-```
-
-Validar y recargar:
-
-```bash
-caddy fmt --overwrite /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile
-systemctl reload caddy
-```
+Caddy emite y renueva los certificados TLS automaticamente. El Caddyfile real
+no se versiona aca. Tras editarlo: `caddy fmt`, `caddy validate` y recargar el
+servicio.
 
 ## Validaciones
 
@@ -177,15 +172,15 @@ Healthchecks:
 ```bash
 curl -i http://localhost:3030/health
 curl -i http://localhost:3032/health
-curl -i https://api-test.178-156-224-127.sslip.io/health
+curl -i https://<staging-api-host>/health
 ```
 
-Login contra test:
+Login contra test (credenciales del usuario E2E de staging, nunca en el repo):
 
 ```bash
-curl -sS -X POST https://api-test.178-156-224-127.sslip.io/api/auth/login \
+curl -sS -X POST https://<staging-api-host>/api/auth/login \
   -H "Content-Type: application/json" \
-  --data '{"email":"francisco@gmail.com","password":"password123"}'
+  --data "{\"email\":\"$E2E_STAGING_USER_EMAIL\",\"password\":\"$E2E_STAGING_USER_PASSWORD\"}"
 ```
 
 Estado esperado:
