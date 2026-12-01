@@ -1,19 +1,18 @@
 import type { GastoUnicoRequest } from '@api/gastos-unicos.api'
+import { todayIsoDateBuenosAires } from '@utils/scheduledGeneration'
 
 type CatalogoIds = Pick<
   GastoUnicoRequest,
   'categoria_gasto_id' | 'importancia_gasto_id' | 'tipo_pago_id'
 >
 
-function safePastIsoDate() {
-  return new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-}
-
 export class GastoUnicoBuilder {
   private data: Partial<GastoUnicoRequest> = {
     descripcion: `E2E-Gasto-Unico-${Date.now()}`,
     monto: 150,
-    fecha: safePastIsoDate(),
+    // Today (Buenos Aires): UI lists and the dashboard default to the current month,
+    // so "yesterday" can land in the previous month (e.g. on the 1st).
+    fecha: todayIsoDateBuenosAires(),
     moneda_origen: 'ARS',
   }
 

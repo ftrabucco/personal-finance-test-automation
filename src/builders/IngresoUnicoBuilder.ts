@@ -1,14 +1,13 @@
 import type { IngresoUnicoRequest } from '@api/ingresos-unicos.api'
-
-function safePastIsoDate() {
-  return new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-}
+import { todayIsoDateBuenosAires } from '@utils/scheduledGeneration'
 
 export class IngresoUnicoBuilder {
   private data: Partial<IngresoUnicoRequest> = {
     descripcion: `E2E-Ingreso-Unico-${Date.now()}`,
     monto: 500,
-    fecha: safePastIsoDate(),
+    // Today (Buenos Aires): UI lists and the dashboard default to the current month,
+    // so "yesterday" can land in the previous month (e.g. on the 1st).
+    fecha: todayIsoDateBuenosAires(),
     moneda_origen: 'ARS',
   }
 
