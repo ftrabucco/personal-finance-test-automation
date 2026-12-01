@@ -58,6 +58,11 @@ solo con `ALLOW_DESTRUCTIVE_TESTS=true`.
 - Los builders generan datos validos por defecto.
 - Cada test modifica solo los campos relevantes para su escenario.
 - Los IDs creados se guardan dentro del test para cleanup.
+- Las fechas por defecto de los builders son "hoy" en horario de Buenos Aires
+  (`todayIsoDateBuenosAires`). La UI (dashboard, historial, tabs de unicos)
+  muestra el mes en curso por defecto, asi que una fecha como "ayer" cae en el
+  mes anterior los dias 1 y deja los datos invisibles para los tests de UI. El
+  browser de Playwright tambien corre en `America/Argentina/Buenos_Aires`.
 - Cuando un test falle, los artifacts de Playwright ayudan a diagnosticar sin
   depender de datos productivos.
 

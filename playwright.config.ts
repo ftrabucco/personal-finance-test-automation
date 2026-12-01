@@ -37,6 +37,9 @@ export default defineConfig({
     video,
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
+    // The app is used from Argentina; without this the browser takes the
+    // runner's timezone (UTC) and its "current month" can differ from the API's.
+    timezoneId: 'America/Argentina/Buenos_Aires',
   },
   projects: [
     {
